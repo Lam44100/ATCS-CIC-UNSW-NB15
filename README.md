@@ -45,10 +45,10 @@ The install commands use the Python executable inside `.venv`. The lock file pin
 
 ## 2. Get the dataset
 
-Run the dataset setup from the repository root with `.venv` active. Use the Google Drive folder link shared by the project team. The folder and CSVs need to allow downloads for anyone with the link.
+Run the dataset setup from the repository root with `.venv` active.
 
 ```sh
-python ./dataset/prepare.py --drive-folder "YOUR_GOOGLE_DRIVE_FOLDER_LINK"
+python ./dataset/prepare.py --drive-folder "https://drive.google.com/drive/folders/1mZN34FYzSQGj2CfyCy5JafWraXrPLLwc?usp=sharing"
 ```
 
 [dataset/prepare.py](dataset/prepare.py) creates `dataset/raw/`, downloads the three CSVs, and verifies their SHA-256 hashes. The three files total about **1.97 GiB**. A repeat run reuses files that already match.
