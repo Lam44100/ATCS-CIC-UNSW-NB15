@@ -23,7 +23,7 @@ python -m venv .venv
 Once the prompt shows `(.venv)`, install and check the dependencies.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt "gdown==6.5.2"
 .\.venv\Scripts\python.exe -m pip check
 ```
 
@@ -37,51 +37,23 @@ source .venv/bin/activate
 Once the prompt shows `(.venv)`, install and check the dependencies.
 
 ```sh
-./.venv/bin/python -m pip install -r requirements-lock.txt
+./.venv/bin/python -m pip install -r requirements-lock.txt "gdown==6.5.2"
 ./.venv/bin/python -m pip check
 ```
 
-The install commands use the Python executable inside `.venv`. The lock file pins the packages from the Windows reference run. If you open a new terminal, return to the repository folder and activate `.venv` again before continuing.
+The install commands use the Python executable inside `.venv`. The lock file pins the packages from the Windows reference run. The extra `gdown` package downloads the dataset from Google Drive. If you open a new terminal, return to the repository folder and activate `.venv` again before continuing.
 
 ## 2. Get the dataset
 
-From the repository root, run [dataset/prepare.py](dataset/prepare.py) to create `dataset/raw/` and verify the three CSVs against the reference SHA-256 hashes. A repeat run keeps files that already match.
-
-**From a OneDrive ZIP link**
-
-Use a direct HTTPS download URL for one ZIP containing the three CSVs. The URL must work without browser sign-in.
+Run the dataset setup from the repository root with `.venv` active. Use the Google Drive folder link shared by the project team. The folder and CSVs need to allow downloads for anyone with the link.
 
 ```sh
-python ./dataset/prepare.py --zip-url "YOUR_ONEDRIVE_ZIP_DOWNLOAD_URL"
+python ./dataset/prepare.py --drive-folder "YOUR_GOOGLE_DRIVE_FOLDER_LINK"
 ```
 
-**From a synced OneDrive folder**
+[dataset/prepare.py](dataset/prepare.py) creates `dataset/raw/`, downloads the three CSVs, and verifies their SHA-256 hashes. The three files total about **1.97 GiB**. A repeat run reuses files that already match.
 
-Open the shared folder in OneDrive and sync it with your account. Pass the path to the synced folder. The setup finds the CSVs in that folder or its subfolders.
-
-```powershell
-python ./dataset/prepare.py --source-dir "C:\path\to\OneDrive\NB15"
-```
-
-**From three OneDrive file links**
-
-Put the direct HTTPS file download URLs in `dataset/onedrive-links.json` and share that configuration privately with teammates. This file is ignored by Git.
-
-```json
-{
-  "Data.csv": "https://example.invalid/Data.csv",
-  "Label.csv": "https://example.invalid/Label.csv",
-  "CICFlowMeter_out.csv": "https://example.invalid/CICFlowMeter_out.csv"
-}
-```
-
-Once the links file is in place, teammates run one command. The same command verifies files that are already in `dataset/raw/`.
-
-```sh
-python ./dataset/prepare.py
-```
-
-The three CSVs total about **1.97 GiB**. ZIP mode temporarily needs space for the archive as well as the CSVs. [Official UNB dataset](https://www.unb.ca/cic/datasets/cic-unsw-nb15.html)
+If you already have all three CSVs in a local or synced folder, pass its path with `--source-dir`. To verify files already in `dataset/raw/`, run `python ./dataset/prepare.py`. [Official UNB dataset](https://www.unb.ca/cic/datasets/cic-unsw-nb15.html)
 
 | File | What it is used for | Reference SHA-256 |
 | --- | --- | --- |

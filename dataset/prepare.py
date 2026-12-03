@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import http.client
 import json
+import re
 import shutil
 import tempfile
 import urllib.error
@@ -95,7 +96,7 @@ def open_download(url):
 
 def copy_from_folder(folder, names):
     if not folder.is_dir():
-        raise ValueError("The OneDrive source folder is unavailable.")
+        raise ValueError("The source folder is unavailable.")
 
     for name in names:
         matches = [path for path in folder.rglob(name) if path.is_file()]
@@ -142,10 +143,62 @@ def download_csvs(links_file, names):
             save_verified(source, name)
 
 
+def download_drive_folder(url, names):
+    parsed = urllib.parse.urlsplit(url)
+    if (
+        parsed.scheme != "https"
+        or parsed.netloc != "drive.google.com"
+        or not re.fullmatch(r"/drive/(?:u/\d+/)?folders/[A-Za-z0-9_-]+/?", parsed.path)
+    ):
+        raise ValueError("Supply an HTTPS Google Drive folder sharing URL.")
+
+    try:
+        import gdown
+        from requests.exceptions import RequestException
+    except ImportError as error:
+        raise ValueError("Install the Drive downloader with python -m pip install gdown==6.5.2.") from error
+
+    options = {"quiet": True, "use_cookies": False, "timeout": (15, 60)}
+
+    try:
+        entries = gdown.download_folder(url=url, skip_download=True, **options)
+        file_ids = {}
+        for name in names:
+            ids = [entry.id for entry in entries if Path(entry.path).name == name]
+            if len(ids) != 1:
+                raise ValueError(f"Expected one {name} in the Google Drive folder, found {len(ids)}.")
+            file_ids[name] = ids[0]
+
+        with tempfile.TemporaryDirectory(dir=RAW_DIR) as temporary:
+            for name, file_id in file_ids.items():
+                print(f"Downloading {name} from Google Drive...", flush=True)
+                file_path = Path(temporary) / name
+                digest = hashlib.sha256()
+                gdown.download(
+                    id=file_id,
+                    output=str(file_path),
+                    hasher=digest,
+                    retries=2,
+                    **options,
+                )
+
+                size, expected_hash = FILES[name]
+                if not file_path.is_file() or file_path.stat().st_size != size or digest.hexdigest() != expected_hash:
+                    raise ValueError(f"{name} does not match the reference size and SHA-256.")
+
+                file_path.replace(RAW_DIR / name)
+                print(f"Verified {name}", flush=True)
+    except (gdown.DownloadError, gdown.FileURLRetrievalError, RequestException) as error:
+        raise ValueError(
+            "Google Drive could not complete the download. The folder and files must be downloadable by anyone with the link."
+        ) from error
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--source-dir", type=Path, help="Path to a synced OneDrive folder.")
+    source.add_argument("--drive-folder", help="Download the CSVs from a shared Google Drive folder.")
+    source.add_argument("--source-dir", type=Path, help="Path to a local or synced dataset folder.")
     source.add_argument("--zip-url", help="Direct HTTPS download URL for a ZIP of the CSVs.")
     source.add_argument("--links-file", type=Path, help="Private JSON mapping CSV names to HTTPS URLs.")
     args = parser.parse_args()
@@ -155,14 +208,16 @@ def main():
         names = missing_files()
 
         if names:
-            if args.source_dir is not None:
+            if args.drive_folder is not None:
+                download_drive_folder(args.drive_folder, names)
+            elif args.source_dir is not None:
                 copy_from_folder(args.source_dir, names)
             elif args.zip_url is not None:
                 download_zip(args.zip_url, names)
             elif args.links_file is not None or LINKS_FILE.is_file():
                 download_csvs(args.links_file or LINKS_FILE, names)
             else:
-                raise ValueError("Supply a source with --source-dir, --zip-url, or --links-file.")
+                raise ValueError("Supply a source with --drive-folder, --source-dir, --zip-url, or --links-file.")
 
         print("All three CSVs match the reference dataset in dataset/raw/.")
     except urllib.error.HTTPError as error:
