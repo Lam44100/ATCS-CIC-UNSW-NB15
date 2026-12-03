@@ -4,18 +4,32 @@ This project uses the CIC-UNSW-NB15 dataset to train a Random Forest classifier 
 
 ## 1. Clone the repository and set up Python
 
-The reference setup uses **64-bit Python 3.11.5 on Windows**. Open PowerShell and run:
+The reference setup uses **64-bit Python 3.11.5 on Windows**. Install Git and uv first. Windows Package Manager can install uv with the command below. [Other uv installation options](https://docs.astral.sh/uv/getting-started/installation/).
+
+```powershell
+winget install --id astral-sh.uv -e
+```
+
+Open a new PowerShell window for the repository setup.
 
 ```powershell
 git clone https://github.com/Lam44100/ATCS-CIC-UNSW-NB15.git
 Set-Location .\ATCS-CIC-UNSW-NB15
-python --version
-python -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
-& .\.venv\Scripts\python.exe -m pip check
+
+uv venv --python 3.11.5 --seed .venv
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the Python 3.11.5 environment.' }
+
+.\.venv\Scripts\Activate.ps1
+if (-not $?) { throw 'Could not activate .venv. See Troubleshooting below.' }
+
+python -m pip install -r requirements-lock.txt
+if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
+python -m pip check
 ```
 
-Check that `python --version` shows `3.11.5` before creating the environment if you are reproducing the reference run. The commands use the virtual environment's Python directly, so activation is optional. `requirements-lock.txt` pins the versions used for the reference run, including indirect dependencies. `requirements.txt` lists the project's five direct dependencies.
+uv selects the exact Python patch version and downloads it if needed. The `--seed` flag provides pip inside `.venv`. After activation, `python -m pip` installs the pinned packages into that environment. `requirements-lock.txt` includes all dependencies for the reference run. `requirements.txt` lists the five direct dependencies.
+
+If you already have this repository and its Python 3.11.5 environment, open PowerShell in the repository root and start at the activation command.
 
 ## 2. Download the dataset
 
@@ -84,7 +98,8 @@ The reference confusion matrix has **70,118 true negatives**, **1,548 false posi
 
 | Symptom | What to check |
 |---|---|
-| `ModuleNotFoundError` | Run the install command from section 1 with `.venv\Scripts\python.exe`. |
+| `ModuleNotFoundError` | Activate `.venv`, then rerun `python -m pip install -r requirements-lock.txt`. |
+| PowerShell blocks `Activate.ps1` | Run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` in the current window, then retry activation. If your machine enforces a policy that blocks activation, use `& .\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt`. |
 | `[Errno 22] Invalid argument` when launching a script | Use the PowerShell loop or remove embedded quotes from the script path. |
 | `Data.csv` or `Label.csv` is missing | Check that both files are directly in `dataset/raw/` with the names shown above. |
 | 4.1 reports a missing `Readme.txt` or `CICFlowMeter_out.csv` | These files are optional for training and evaluation. Download the optional flow CSV to reproduce its inspection. |
