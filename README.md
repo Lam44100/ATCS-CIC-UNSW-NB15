@@ -4,32 +4,34 @@ This project uses the CIC-UNSW-NB15 dataset to train a Random Forest classifier 
 
 ## 1. Clone the repository and set up Python
 
-The reference setup uses **64-bit Python 3.11.5 on Windows**. Install Git and uv first. Windows Package Manager can install uv with the command below. [Other uv installation options](https://docs.astral.sh/uv/getting-started/installation/).
+Install Git and **64-bit Python 3.11.5 for Windows**. In the Python installer, select `Add python.exe to PATH`. [Python 3.11.5 Windows installer](https://www.python.org/ftp/python/3.11.5/python-3.11.5-amd64.exe)
 
-```powershell
-winget install --id astral-sh.uv -e
-```
-
-Open a new PowerShell window for the repository setup.
+Open a new PowerShell window for setup.
 
 ```powershell
 git clone https://github.com/Lam44100/ATCS-CIC-UNSW-NB15.git
-Set-Location .\ATCS-CIC-UNSW-NB15
+if ($LASTEXITCODE -ne 0) { throw 'Could not clone the repository.' }
+Set-Location .\ATCS-CIC-UNSW-NB15 -ErrorAction Stop
 
-uv venv --python 3.11.5 --seed .venv
-if ($LASTEXITCODE -ne 0) { throw 'Could not create the Python 3.11.5 environment.' }
+$pythonVersion = python -c "import platform, struct; print(platform.python_version(), 8 * struct.calcsize('P'))"
+if ($LASTEXITCODE -ne 0 -or $pythonVersion -ne '3.11.5 64') {
+    throw 'This setup requires 64-bit Python 3.11.5 on PATH. See Troubleshooting below.'
+}
+
+python -m venv .venv
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
 
 .\.venv\Scripts\Activate.ps1
 if (-not $?) { throw 'Could not activate .venv. See Troubleshooting below.' }
 
-python -m pip install -r requirements-lock.txt
+python -m pip --require-virtualenv install -r requirements-lock.txt
 if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
 python -m pip check
 ```
 
-uv selects the exact Python patch version and downloads it if needed. The `--seed` flag provides pip inside `.venv`. After activation, `python -m pip` installs the pinned packages into that environment. `requirements-lock.txt` includes all dependencies for the reference run. `requirements.txt` lists the five direct dependencies.
+The version check runs automatically. Python's built-in `venv` creates `.venv` and provides pip. The install command requires a virtual environment, so it stops if Python resolves to a global interpreter. `requirements-lock.txt` pins the full dependency set for the reference run. `requirements.txt` lists the five direct dependencies.
 
-If you already have this repository and its Python 3.11.5 environment, open PowerShell in the repository root and start at the activation command.
+If you have already cloned the repository, open PowerShell in the repository root and start at the version check. If you already have the project's Python 3.11.5 `.venv`, start at the activation command.
 
 ## 2. Download the dataset
 
@@ -98,8 +100,9 @@ The reference confusion matrix has **70,118 true negatives**, **1,548 false posi
 
 | Symptom | What to check |
 |---|---|
-| `ModuleNotFoundError` | Activate `.venv`, then rerun `python -m pip install -r requirements-lock.txt`. |
-| PowerShell blocks `Activate.ps1` | Run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` in the current window, then retry activation. If your machine enforces a policy that blocks activation, use `& .\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt`. |
+| The version check fails | Install 64-bit Python 3.11.5 with `Add python.exe to PATH` selected. Open PowerShell again and rerun setup. If another Python comes first on `PATH`, use the full path to `python.exe` from the 3.11.5 installation in the version check and `venv` commands. |
+| `ModuleNotFoundError` | Activate `.venv`, then rerun `python -m pip --require-virtualenv install -r requirements-lock.txt`. |
+| PowerShell blocks `Activate.ps1` | Run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` in the current window, then retry activation. If your machine enforces a policy that blocks activation, use `& .\.venv\Scripts\python.exe -m pip --require-virtualenv install -r requirements-lock.txt`. |
 | `[Errno 22] Invalid argument` when launching a script | Use the PowerShell loop or remove embedded quotes from the script path. |
 | `Data.csv` or `Label.csv` is missing | Check that both files are directly in `dataset/raw/` with the names shown above. |
 | 4.1 reports a missing `Readme.txt` or `CICFlowMeter_out.csv` | These files are optional for training and evaluation. Download the optional flow CSV to reproduce its inspection. |
