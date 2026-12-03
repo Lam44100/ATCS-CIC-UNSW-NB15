@@ -45,16 +45,51 @@ The install commands use the Python executable inside `.venv`. The lock file pin
 
 ## 2. Get the dataset
 
-Open the CIC dataset page and select **Download the dataset**. Extract or copy the files directly into `dataset/raw/`. The two required CSVs total about **188 MiB**. The optional flow CSV adds about **1.78 GiB**. [Official UNB dataset](https://www.unb.ca/cic/datasets/cic-unsw-nb15.html)
+From the repository root, run [dataset/prepare.py](dataset/prepare.py) to create `dataset/raw/` and verify the three CSVs against the reference SHA-256 hashes. A repeat run keeps files that already match.
+
+**From a OneDrive ZIP link**
+
+Use a direct HTTPS download URL for one ZIP containing the three CSVs. The URL must work without browser sign-in.
+
+```sh
+python ./dataset/prepare.py --zip-url "YOUR_ONEDRIVE_ZIP_DOWNLOAD_URL"
+```
+
+**From a synced OneDrive folder**
+
+Open the shared folder in OneDrive and sync it with your account. Pass the path to the synced folder. The setup finds the CSVs in that folder or its subfolders.
+
+```powershell
+python ./dataset/prepare.py --source-dir "C:\path\to\OneDrive\NB15"
+```
+
+**From three OneDrive file links**
+
+Put the direct HTTPS file download URLs in `dataset/onedrive-links.json` and share that configuration privately with teammates. This file is ignored by Git.
+
+```json
+{
+  "Data.csv": "https://example.invalid/Data.csv",
+  "Label.csv": "https://example.invalid/Label.csv",
+  "CICFlowMeter_out.csv": "https://example.invalid/CICFlowMeter_out.csv"
+}
+```
+
+Once the links file is in place, teammates run one command. The same command verifies files that are already in `dataset/raw/`.
+
+```sh
+python ./dataset/prepare.py
+```
+
+The three CSVs total about **1.97 GiB**. ZIP mode temporarily needs space for the archive as well as the CSVs. [Official UNB dataset](https://www.unb.ca/cic/datasets/cic-unsw-nb15.html)
 
 | File | What it is used for | Reference SHA-256 |
 | --- | --- | --- |
 | `Data.csv` | Required flow data for stage 4.2. | `60d55f4f8f1e72bdfa2e0c1c74c03ac301bd880af321fdad1ba453950a7aa16a` |
 | `Label.csv` | Required labels for stage 4.2. | `5b2fcf31dc2d03ac6a07f8791858e55d86306f05442c3a4528bcc67301956a56` |
-| `CICFlowMeter_out.csv` | Optional full flow inspection in stage 4.1. | `025a94239f29521e154be3a65d65268404d4c58600b66b94a4235eae87dbd8b5` |
-| `Readme.txt` | Optional label reference displayed in stage 4.1. | — |
+| `CICFlowMeter_out.csv` | Full flow inspection in stage 4.1. | `025a94239f29521e154be3a65d65268404d4c58600b66b94a4235eae87dbd8b5` |
 
-Keep the original filenames and row order. Stage 4.2 pairs each row in `Data.csv` with the corresponding row in `Label.csv`.
+`Readme.txt` is an optional label reference for stage 4.1. Stage 4.2 uses the first two CSVs and pairs rows by position.
 
 ## 3. Run the six stages
 
